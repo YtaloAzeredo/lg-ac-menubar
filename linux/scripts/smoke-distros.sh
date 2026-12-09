@@ -68,11 +68,26 @@ cleanup() {
 }
 trap cleanup EXIT
 
+installer_dir=""
 if [[ "$binary" == *.tar.gz ]]; then
   package="$binary"
   package_dir="$(mktemp -d)"
   tar -xzf "$package" -C "$package_dir"
-  binary="$package_dir/lg-ac"
+  installer_script="$(find "$package_dir" -mindepth 2 -maxdepth 2 -type f -name install.sh | head -n 1)"
+  if [[ -n "$installer_script" ]]; then
+    installer_dir="$(cd "$(dirname "$installer_script")" && pwd)"
+    binary="$installer_dir/lg-ac"
+    if [[ ! -x "$installer_dir/install.sh" ]]; then
+      echo "O install.sh do pacote $package está sem permissão de execução." >&2
+      exit 1
+    fi
+    if [[ ! -f "$installer_dir/lg-ac.png" ]]; then
+      echo "O pacote $package não contém o ícone lg-ac.png." >&2
+      exit 1
+    fi
+  else
+    binary="$package_dir/lg-ac"
+  fi
   if [[ ! -f "$binary" ]]; then
     echo "O pacote $package não contém o executável lg-ac." >&2
     exit 1
@@ -110,6 +125,34 @@ install_command() {
   esac
 }
 
+installer_setup() {
+  cat <<'EOF'
+echo "--- instalador"
+run_as_user /opt/lg-ac-installer/install.sh --no-open || install_status=$?
+for expected in .local/bin/lg-ac .local/share/applications/lg-ac.desktop .local/share/icons/hicolor/256x256/apps/lg-ac.png; do
+  if [ ! -f "/tmp/lgac-home/$expected" ]; then
+    echo "ausente: ~/$expected"
+    install_status=1
+  fi
+done
+if ! grep -qxF 'Exec="/tmp/lgac-home/.local/bin/lg-ac"' /tmp/lgac-home/.local/share/applications/lg-ac.desktop 2>/dev/null; then
+  echo "lançador sem a linha Exec esperada"
+  install_status=1
+fi
+echo "--- instalador: $install_status"
+EOF
+}
+
+if [[ -n "$installer_dir" ]]; then
+  mount="$installer_dir:/opt/lg-ac-installer:ro"
+  app="/tmp/lgac-home/.local/bin/lg-ac"
+  setup="$(installer_setup)"
+else
+  mount="$binary:/usr/local/bin/lg-ac:ro"
+  app="/usr/local/bin/lg-ac"
+  setup=""
+fi
+
 container_script() {
   local install="$1"
   cat <<EOF
@@ -122,12 +165,14 @@ chown -R 65534:65534 /tmp/lgac-home
 run_as_user() {
   setpriv --reuid=65534 --regid=65534 --clear-groups env HOME=/tmp/lgac-home XDG_RUNTIME_DIR=/tmp/lgac-home/run DOTNET_BUNDLE_EXTRACT_BASE_DIR=\$extract_dir "\$@"
 }
+install_status=0
 version_status=0
 smoke_status=0
+$setup
 echo "--- --version"
-run_as_user timeout 60 /usr/local/bin/lg-ac --version || version_status=\$?
+run_as_user timeout 60 $app --version || version_status=\$?
 echo "--- --smoke"
-run_as_user timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" /usr/local/bin/lg-ac --smoke || smoke_status=\$?
+run_as_user timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" $app --smoke || smoke_status=\$?
 echo "--- bibliotecas nativas"
 native_count=\$(find "\$extract_dir" -type f -name '*.so*' | wc -l)
 echo "extraídas: \$native_count"
@@ -140,7 +185,7 @@ if [ -n "\$missing" ]; then
   echo "\$missing"
 fi
 echo "--- resultado: version=\$version_status smoke=\$smoke_status"
-if [ "\$version_status" -ne 0 ] || [ "\$smoke_status" -ne 0 ] || [ -n "\$missing" ]; then
+if [ "\$install_status" -ne 0 ] || [ "\$version_status" -ne 0 ] || [ "\$smoke_status" -ne 0 ] || [ -n "\$missing" ]; then
   exit 1
 fi
 EOF
@@ -157,7 +202,7 @@ for image in "${images[@]}"; do
   fi
   echo "Testando $image..."
   status=0
-  output="$(docker run --rm -v "$binary:/usr/local/bin/lg-ac:ro" "$image" sh -c "$(container_script "$install")" 2>&1)" || status=$?
+  output="$(docker run --rm -v "$mount" "$image" sh -c "$(container_script "$install")" 2>&1)" || status=$?
   if [[ "$status" -eq 0 ]]; then
     echo "OK $image"
     passed+=("$image")
