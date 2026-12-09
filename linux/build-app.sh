@@ -68,6 +68,7 @@ fi
 arch="${runtime#linux-}"
 dist="$script_dir/dist"
 artifact="$dist/LG-AC-linux-$arch"
+archive="$artifact.tar.gz"
 
 mkdir -p "$dist"
 publish_dir="$(mktemp -d "$dist/.publish-XXXXXX")"
@@ -98,6 +99,17 @@ rm -f "$artifact"
 cp "$publish_dir/lg-ac" "$artifact"
 chmod 755 "$artifact"
 echo "OK: $artifact"
+
+if tar --version 2>/dev/null | grep -q "GNU tar"; then
+  tar_flags=(--owner=0 --group=0 --numeric-owner)
+else
+  tar_flags=(--uid 0 --gid 0 --numeric-owner --no-xattrs)
+fi
+
+chmod 755 "$publish_dir/lg-ac"
+rm -f "$archive"
+COPYFILE_DISABLE=1 tar -czf "$archive" "${tar_flags[@]}" -C "$publish_dir" lg-ac
+echo "OK: $archive"
 
 if [[ "$no_install" -eq 1 ]]; then
   exit 0

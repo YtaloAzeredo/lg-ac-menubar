@@ -53,19 +53,19 @@ jobs:
           LGAC_REQUIRE_DBUS: '1'
         run: |
           dbus-run-session -- bash -c 'echo -n teste-ci | gnome-keyring-daemon --unlock --components=secrets >/dev/null && ./linux/scripts/test.sh'
-      - name: Gerar executável x64
+      - name: Gerar pacote x64
         run: ./linux/build-app.sh --no-install --runtime linux-x64
-      - name: Gerar executável arm64
+      - name: Gerar pacote arm64
         run: ./linux/build-app.sh --no-install --runtime linux-arm64
       - name: Iniciar em cada distribuição
-        run: ./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64
-      - name: Enviar os executáveis
+        run: ./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64.tar.gz
+      - name: Enviar os pacotes
         uses: actions/upload-artifact@v7
         with:
           name: linux
           path: |
-            linux/dist/LG-AC-linux-x64
-            linux/dist/LG-AC-linux-arm64
+            linux/dist/LG-AC-linux-x64.tar.gz
+            linux/dist/LG-AC-linux-arm64.tar.gz
           if-no-files-found: error
 
   release:
@@ -75,7 +75,7 @@ jobs:
       contents: write
     timeout-minutes: 10
     steps:
-      - name: Baixar os executáveis
+      - name: Baixar os anexos
         uses: actions/download-artifact@v8
         with:
           path: artifacts
@@ -90,5 +90,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag "${flags[@]}" \
             artifacts/windows/LG-AC-windows-x64.exe \
             artifacts/windows/LG-AC-windows-arm64.exe \
-            artifacts/linux/LG-AC-linux-x64 \
-            artifacts/linux/LG-AC-linux-arm64
+            artifacts/linux/LG-AC-linux-x64.tar.gz \
+            artifacts/linux/LG-AC-linux-arm64.tar.gz

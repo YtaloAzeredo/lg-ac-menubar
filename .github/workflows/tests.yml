@@ -56,7 +56,7 @@ jobs:
           LGAC_REQUIRE_DBUS: '1'
         run: |
           dbus-run-session -- bash -c 'echo -n teste-ci | gnome-keyring-daemon --unlock --components=secrets >/dev/null && ./linux/scripts/test.sh'
-      - name: Gerar o executável (sem instalar)
+      - name: Gerar o pacote (sem instalar)
         run: ./linux/build-app.sh --no-install
       - name: Iniciar em cada distribuição
-        run: ./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64
+        run: ./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64.tar.gz

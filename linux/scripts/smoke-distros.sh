@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "Uso: ./smoke-distros.sh [--image <nome>]... <binário>" >&2
+  echo "Uso: ./smoke-distros.sh [--image <nome>]... <binário ou pacote .tar.gz>" >&2
 }
 
 all_images=(ubuntu:22.04 ubuntu:24.04 debian:12 fedora:latest archlinux:latest)
@@ -58,6 +58,29 @@ fi
 if [[ ! -f "$binary" ]]; then
   echo "Binário não encontrado: $binary" >&2
   exit 1
+fi
+
+package_dir=""
+cleanup() {
+  if [[ -n "$package_dir" ]]; then
+    rm -rf "$package_dir"
+  fi
+}
+trap cleanup EXIT
+
+if [[ "$binary" == *.tar.gz ]]; then
+  package="$binary"
+  package_dir="$(mktemp -d)"
+  tar -xzf "$package" -C "$package_dir"
+  binary="$package_dir/lg-ac"
+  if [[ ! -f "$binary" ]]; then
+    echo "O pacote $package não contém o executável lg-ac." >&2
+    exit 1
+  fi
+  if [[ ! -x "$binary" ]]; then
+    echo "O executável lg-ac do pacote $package está sem permissão de execução." >&2
+    exit 1
+  fi
 fi
 binary="$(cd "$(dirname "$binary")" && pwd)/$(basename "$binary")"
 

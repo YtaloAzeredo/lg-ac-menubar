@@ -200,19 +200,21 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ### Linux: baixar o executável
 
 1. Descubra a arquitetura do seu computador com `uname -m`: `x86_64` é x64; `aarch64` (ou `arm64`) é ARM64.
-2. Abra a [página de Releases do repositório](https://github.com/YtaloAzeredo/lg-ac-menubar/releases) e, na versão mais recente, baixe o arquivo da sua arquitetura:
-   - `LG-AC-linux-x64` para processadores Intel ou AMD (a maioria);
-   - `LG-AC-linux-arm64` para processadores ARM.
-3. Dê permissão de execução e abra o app (os arquivos baixados vêm sem ela):
+2. Abra a [página de Releases do repositório](https://github.com/YtaloAzeredo/lg-ac-menubar/releases) e, na versão mais recente, baixe o pacote da sua arquitetura:
+   - `LG-AC-linux-x64.tar.gz` para processadores Intel ou AMD (a maioria);
+   - `LG-AC-linux-arm64.tar.gz` para processadores ARM.
+3. Extraia o pacote e abra o app. De dentro sai um único arquivo, o executável `lg-ac`, já com permissão de execução:
 
 ```bash
-chmod +x LG-AC-linux-x64
-./LG-AC-linux-x64
+tar -xzf LG-AC-linux-x64.tar.gz
+./lg-ac
 ```
+
+Também dá para extrair pelo gerenciador de arquivos: botão direito no pacote e a opção de extrair.
 
 O executável roda de qualquer pasta; uma sugestão é guardá-lo em `~/.local/bin`. Se você ativar "Iniciar com o sistema", essa opção aponta para o caminho em uso; se você mover o arquivo, o app corrige o caminho sozinho na próxima vez que for aberto.
 
-Para conferir a versão sem abrir a interface: `./LG-AC-linux-x64 --version`.
+Para conferir a versão sem abrir a interface: `./lg-ac --version`.
 
 ### Linux: compilar e instalar
 
@@ -226,7 +228,7 @@ cd lg-ac-menubar
 
 O script:
 
-1. compila e publica o app em modo release, como um único executável autocontido, em `linux/dist/LG-AC-linux-x64` (ou `-arm64`);
+1. compila e publica o app em modo release, como um único executável autocontido, em `linux/dist/LG-AC-linux-x64` (ou `-arm64`), e gera ao lado o pacote `LG-AC-linux-x64.tar.gz`, o mesmo arquivo que vai para as releases;
 2. fecha o LG AC instalado, se estiver aberto;
 3. instala o executável em `~/.local/bin/lg-ac` e o ícone em `~/.local/share/icons/hicolor/256x256/apps/lg-ac.png` (respeitando `XDG_BIN_HOME` e `XDG_DATA_HOME`, se definidas);
 4. cria o lançador **LG AC** em `~/.local/share/applications/lg-ac.desktop`, que aparece no menu de aplicativos;
@@ -236,7 +238,7 @@ Opções:
 
 | Opção | Efeito |
 |---|---|
-| `--no-install` | só gera o executável em `linux/dist/`, sem instalar nem abrir (também funciona fora do Linux) |
+| `--no-install` | só gera o executável e o pacote em `linux/dist/`, sem instalar nem abrir (também funciona fora do Linux) |
 | `--runtime linux-x64` ou `--runtime linux-arm64` | escolhe a arquitetura do executável; o padrão é a do seu computador. Só é possível instalar a arquitetura do próprio computador, então outra exige `--no-install` |
 
 ## 3. Primeira configuração
@@ -369,7 +371,7 @@ As mensagens da LG que não aparecem abaixo ("Token inválido, gere um novo", "S
 
 | Mensagem / sintoma | Causa provável | O que fazer |
 |---|---|---|
-| "Permissão negada" ao executar o arquivo baixado | O arquivo não tem permissão de execução | `chmod +x LG-AC-linux-x64` (ou `-arm64`) e execute de novo |
+| "Permissão negada" ao executar o `lg-ac` extraído | O programa que extraiu o pacote não manteve a permissão de execução | `chmod +x lg-ac` e execute de novo |
 | O ícone não aparece (abre uma janela) | O ambiente não tem bandeja, como o GNOME puro sem extensão. O app percebe isso ao abrir e usa o modo janela | Use a janela, ou instale e ative a extensão **AppIndicator and KStatusNotifierItem Support** (`gnome-shell-extension-appindicator`) e abra o app de novo |
 | O sistema pede uma senha ao conectar | O cofre de senhas (chaveiro) está trancado e o serviço pede a senha para guardar o token | Digite a senha do chaveiro. Se cancelar, aparece "Não foi possível salvar o token" e o token não é guardado: conecte de novo |
 | "Não foi possível salvar o token" | O cofre recusou a gravação (pedido de senha cancelado ou serviço com problema) | Conecte de novo e informe a senha do chaveiro quando pedida |
@@ -412,7 +414,7 @@ Para ver mensagens de erro de inicialização, abra o app por um terminal: elas 
   1. Abra o menu **⚙** e desmarque **Iniciar com o sistema**; depois escolha **Sair**. Se o ⚙ não aparecer (tela de configuração), basta apagar o arquivo `~/.config/autostart/lg-ac.desktop`.
   2. Apague o item **LG AC** no Senhas e Chaves ou no KWalletManager (ou use **⚙ → Trocar token…**, que também apaga o token guardado).
   3. Apague a pasta `~/.config/lg-ac`.
-  4. Apague o executável baixado, ou, se instalou com o script, o executável `~/.local/bin/lg-ac`, o lançador `~/.local/share/applications/lg-ac.desktop` e o ícone `~/.local/share/icons/hicolor/256x256/apps/lg-ac.png`.
+  4. Apague o pacote baixado e o executável extraído, ou, se instalou com o script, o executável `~/.local/bin/lg-ac`, o lançador `~/.local/share/applications/lg-ac.desktop` e o ícone `~/.local/share/icons/hicolor/256x256/apps/lg-ac.png`.
   5. Se quiser, revogue o token em https://connect-pat.lgthinq.com.
 
 ## Desenvolvimento
@@ -526,20 +528,22 @@ dotnet run --project linux/src/LGAC.Linux -- --smoke
 
 #### Testar o executável em várias distribuições
 
-Precisa do Docker. Gere o executável e rode o script, que instala as dependências de um desktop mínimo em cada imagem (Ubuntu 22.04 e 24.04, Debian 12, Fedora e Arch) e roda `--version` e `--smoke` sem privilégios:
+Precisa do Docker. Gere o pacote e rode o script, que instala as dependências de um desktop mínimo em cada imagem (Ubuntu 22.04 e 24.04, Debian 12, Fedora e Arch) e roda `--version` e `--smoke` sem privilégios:
 
 ```bash
 ./linux/build-app.sh --no-install
-./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64
+./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64.tar.gz
 ```
 
-Para testar só algumas imagens, repita `--image`: `./linux/scripts/smoke-distros.sh --image fedora:latest linux/dist/LG-AC-linux-x64`.
+Com um pacote `.tar.gz`, o script extrai e testa o `lg-ac` de dentro, como quem baixa da release, e falha se ele vier sem permissão de execução. Também aceita o caminho do executável direto.
+
+Para testar só algumas imagens, repita `--image`: `./linux/scripts/smoke-distros.sh --image fedora:latest linux/dist/LG-AC-linux-x64.tar.gz`.
 
 ### CI e releases
 
-A cada push na `main` e a cada pull request, o GitHub Actions roda os testes e empacota o app dos três sistemas, em jobs separados: `test` (macOS), `windows` e `linux` (`.github/workflows/tests.yml`). O job `linux` roda os testes com um D-Bus de sessão e um chaveiro de verdade, gera o executável e o inicia em cada distribuição de teste.
+A cada push na `main` e a cada pull request, o GitHub Actions roda os testes e empacota o app dos três sistemas, em jobs separados: `test` (macOS), `windows` e `linux` (`.github/workflows/tests.yml`). O job `linux` roda os testes com um D-Bus de sessão e um chaveiro de verdade, gera o pacote e inicia o executável extraído dele em cada distribuição de teste.
 
-Ao publicar uma tag `v*` (por exemplo, `v1.0.0`), o workflow `.github/workflows/release.yml` roda os testes no Windows e no Linux, gera `LG-AC-windows-x64.exe`, `LG-AC-windows-arm64.exe`, `LG-AC-linux-x64` e `LG-AC-linux-arm64` e cria a release no GitHub com os quatro arquivos anexados. Tags com hífen (por exemplo, `v1.0.0-rc1`) saem marcadas como pré-lançamento.
+Ao publicar uma tag `v*` (por exemplo, `v1.0.0`), o workflow `.github/workflows/release.yml` roda os testes no Windows e no Linux, gera `LG-AC-windows-x64.exe`, `LG-AC-windows-arm64.exe`, `LG-AC-linux-x64.tar.gz` e `LG-AC-linux-arm64.tar.gz` e cria a release no GitHub com os quatro arquivos anexados. Tags com hífen (por exemplo, `v1.0.0-rc1`) saem marcadas como pré-lançamento.
 
 ## Arquitetura
 
@@ -638,7 +642,7 @@ O app de Linux usa duas bibliotecas de terceiros, ambas com licença MIT: [Avalo
 - Widget/Controle dentro da Central de Controle (exige Xcode e perfil de desenvolvedor Apple).
 - Distribuição pela App Store / notarização.
 - No Windows: executável assinado digitalmente (por isso o aviso do SmartScreen), instalador (MSI/MSIX) e atualização automática. Para atualizar, baixe o executável da versão nova ou rode o script de novo.
-- No Linux: Flatpak, Snap, AppImage, pacotes `.deb` e `.rpm`, distribuições com musl (como o Alpine), Wayland nativo (o app usa o XWayland) e painel colado ao ícone da bandeja. Para atualizar, baixe o executável da versão nova ou rode o script de novo.
+- No Linux: Flatpak, Snap, AppImage, pacotes `.deb` e `.rpm`, distribuições com musl (como o Alpine), Wayland nativo (o app usa o XWayland) e painel colado ao ícone da bandeja. Para atualizar, baixe o pacote da versão nova ou rode o script de novo.
 - Agendamentos, histórico de consumo e modos especiais (jet, economia de energia, purificação).
 
 ## Referências
