@@ -21,7 +21,7 @@ public sealed class DBusSecretService(TimeSpan timeout, TimeSpan promptTimeout, 
     private static readonly TimeSpan DismissTimeout = TimeSpan.FromSeconds(2);
     private const string ContentType = "text/plain; charset=utf8";
 
-    private readonly string? address = busAddress ?? DBusAddress.Session;
+    private readonly string? address = busAddress ?? DBusBus.SessionAddress();
     private volatile bool knownAvailable;
 
     public bool IsAvailable()

@@ -31,7 +31,7 @@ public sealed class ResumeWatcher(Action onResume, string? busAddress = null) : 
 
     private async Task StartCoreAsync()
     {
-        var address = busAddress ?? DBusAddress.System;
+        var address = busAddress ?? DBusBus.SystemAddress();
         if (string.IsNullOrEmpty(address))
         {
             return;

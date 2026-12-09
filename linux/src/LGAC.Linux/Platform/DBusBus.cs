@@ -90,6 +90,28 @@ internal static class DBusBus
             null);
     }
 
+    public static string? SessionAddress(Func<string?>? resolve = null)
+    {
+        return Resolve(resolve ?? (static () => DBusAddress.Session));
+    }
+
+    public static string? SystemAddress(Func<string?>? resolve = null)
+    {
+        return Resolve(resolve ?? (static () => DBusAddress.System));
+    }
+
+    private static string? Resolve(Func<string?> resolve)
+    {
+        try
+        {
+            return resolve();
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     public static void Observe(Task task)
     {
         _ = task.ContinueWith(

@@ -75,7 +75,7 @@ public static class TrayAvailability
 
     public static async Task<bool> IsAvailableAsync(TimeSpan timeout, string? busAddress = null)
     {
-        var address = busAddress ?? DBusAddress.Session;
+        var address = busAddress ?? DBusBus.SessionAddress();
         if (string.IsNullOrEmpty(address))
         {
             return false;
