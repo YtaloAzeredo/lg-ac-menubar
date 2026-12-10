@@ -58,7 +58,7 @@ jobs:
       - name: Gerar pacotes arm64
         run: ./linux/build-app.sh --no-install --runtime linux-arm64
       - name: Iniciar em cada distribuição
-        run: ./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64.tar.gz
+        run: ./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64-executable.tar.gz
       - name: Instalar e iniciar em cada distribuição
         run: ./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64-installer.tar.gz
       - name: Enviar os pacotes
@@ -66,8 +66,8 @@ jobs:
         with:
           name: linux
           path: |
-            linux/dist/LG-AC-linux-x64.tar.gz
-            linux/dist/LG-AC-linux-arm64.tar.gz
+            linux/dist/LG-AC-linux-x64-executable.tar.gz
+            linux/dist/LG-AC-linux-arm64-executable.tar.gz
             linux/dist/LG-AC-linux-x64-installer.tar.gz
             linux/dist/LG-AC-linux-arm64-installer.tar.gz
           if-no-files-found: error
@@ -94,7 +94,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag "${flags[@]}" \
             artifacts/windows/LG-AC-windows-x64.exe \
             artifacts/windows/LG-AC-windows-arm64.exe \
-            artifacts/linux/LG-AC-linux-x64.tar.gz \
-            artifacts/linux/LG-AC-linux-arm64.tar.gz \
+            artifacts/linux/LG-AC-linux-x64-executable.tar.gz \
+            artifacts/linux/LG-AC-linux-arm64-executable.tar.gz \
             artifacts/linux/LG-AC-linux-x64-installer.tar.gz \
             artifacts/linux/LG-AC-linux-arm64-installer.tar.gz

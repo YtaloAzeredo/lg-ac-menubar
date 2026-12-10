@@ -59,6 +59,6 @@ jobs:
       - name: Gerar os pacotes (sem instalar)
         run: ./linux/build-app.sh --no-install
       - name: Iniciar em cada distribuição
-        run: ./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64.tar.gz
+        run: ./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64-executable.tar.gz
       - name: Instalar e iniciar em cada distribuição
         run: ./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64-installer.tar.gz
