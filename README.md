@@ -231,12 +231,12 @@ Se preferir não instalar nada, use o pacote que traz só o executável. Ele rod
 
 1. Descubra a arquitetura do seu computador com `uname -m`: `x86_64` é x64; `aarch64` (ou `arm64`) é ARM64.
 2. Abra a [página de Releases do repositório](https://github.com/YtaloAzeredo/lg-ac-menubar/releases) e, na versão mais recente, baixe o pacote da sua arquitetura:
-   - `LG-AC-linux-x64.tar.gz` para processadores Intel ou AMD (a maioria);
-   - `LG-AC-linux-arm64.tar.gz` para processadores ARM.
+   - `LG-AC-linux-x64-executable.tar.gz` para processadores Intel ou AMD (a maioria);
+   - `LG-AC-linux-arm64-executable.tar.gz` para processadores ARM.
 3. Extraia o pacote e abra o app. De dentro sai um único arquivo, o executável `lg-ac`, já com permissão de execução:
 
 ```bash
-tar -xzf LG-AC-linux-x64.tar.gz
+tar -xzf LG-AC-linux-x64-executable.tar.gz
 ./lg-ac
 ```
 
@@ -259,7 +259,7 @@ cd lg-ac-menubar
 O script:
 
 1. compila e publica o app em modo release, como um único executável autocontido, em `linux/dist/LG-AC-linux-x64` (ou `-arm64`);
-2. gera ao lado os dois pacotes que vão para as releases: `LG-AC-linux-x64.tar.gz` (só o executável) e `LG-AC-linux-x64-installer.tar.gz` (instalador);
+2. gera ao lado os dois pacotes que vão para as releases: `LG-AC-linux-x64-executable.tar.gz` (só o executável) e `LG-AC-linux-x64-installer.tar.gz` (instalador);
 3. roda o instalador (`linux/packaging/install.sh`, o mesmo que vai no pacote), que faz os passos descritos em [Linux: baixar e instalar](#linux-baixar-e-instalar).
 
 Opções:
@@ -562,7 +562,7 @@ Precisa do Docker. Gere o pacote e rode o script, que instala as dependências d
 
 ```bash
 ./linux/build-app.sh --no-install
-./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64.tar.gz
+./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64-executable.tar.gz
 ```
 
 Com um pacote `.tar.gz`, o script extrai e testa o `lg-ac` de dentro, como quem baixa da release, e falha se ele vier sem permissão de execução. Também aceita o caminho do executável direto.
@@ -573,13 +573,13 @@ Com o pacote do instalador, o script roda o `install.sh` dentro de cada imagem, 
 ./linux/scripts/smoke-distros.sh linux/dist/LG-AC-linux-x64-installer.tar.gz
 ```
 
-Para testar só algumas imagens, repita `--image`: `./linux/scripts/smoke-distros.sh --image fedora:latest linux/dist/LG-AC-linux-x64.tar.gz`.
+Para testar só algumas imagens, repita `--image`: `./linux/scripts/smoke-distros.sh --image fedora:latest linux/dist/LG-AC-linux-x64-executable.tar.gz`.
 
 ### CI e releases
 
 A cada push na `main` e a cada pull request, o GitHub Actions roda os testes e empacota o app dos três sistemas, em jobs separados: `test` (macOS), `windows` e `linux` (`.github/workflows/tests.yml`). O job `linux` roda os testes com um D-Bus de sessão e um chaveiro de verdade, gera os pacotes e, em cada distribuição de teste, inicia o executável extraído e roda o instalador.
 
-Ao publicar uma tag `v*` (por exemplo, `v1.0.0`), o workflow `.github/workflows/release.yml` roda os testes no Windows e no Linux, gera os executáveis de Windows (`LG-AC-windows-x64.exe` e `LG-AC-windows-arm64.exe`) e, para cada arquitetura de Linux, o pacote só com o executável (`LG-AC-linux-x64.tar.gz` e `LG-AC-linux-arm64.tar.gz`) e o instalador (`LG-AC-linux-x64-installer.tar.gz` e `LG-AC-linux-arm64-installer.tar.gz`), e cria a release no GitHub com os seis arquivos anexados. Tags com hífen (por exemplo, `v1.0.0-rc1`) saem marcadas como pré-lançamento.
+Ao publicar uma tag `v*` (por exemplo, `v1.0.0`), o workflow `.github/workflows/release.yml` roda os testes no Windows e no Linux, gera os executáveis de Windows (`LG-AC-windows-x64.exe` e `LG-AC-windows-arm64.exe`) e, para cada arquitetura de Linux, o pacote só com o executável (`LG-AC-linux-x64-executable.tar.gz` e `LG-AC-linux-arm64-executable.tar.gz`) e o instalador (`LG-AC-linux-x64-installer.tar.gz` e `LG-AC-linux-arm64-installer.tar.gz`), e cria a release no GitHub com os seis arquivos anexados. Tags com hífen (por exemplo, `v1.0.0-rc1`) saem marcadas como pré-lançamento.
 
 ## Arquitetura
 

@@ -68,7 +68,7 @@ fi
 arch="${runtime#linux-}"
 dist="$script_dir/dist"
 artifact="$dist/LG-AC-linux-$arch"
-archive="$artifact.tar.gz"
+archive="$artifact-executable.tar.gz"
 installer_name="LG-AC-linux-$arch-installer"
 installer_archive="$dist/$installer_name.tar.gz"
 
