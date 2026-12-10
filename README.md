@@ -35,6 +35,7 @@ O desenho mostra o painel no macOS; no Windows e no Linux ele tem os mesmos cont
 - [Requisitos](#requisitos)
 - [1. Gerar o token da LG](#1-gerar-o-token-da-lg)
 - [2. Instalar](#2-instalar)
+  - [macOS: baixar e instalar](#macos-baixar-e-instalar)
   - [macOS: compilar e instalar](#macos-compilar-e-instalar)
   - [Windows: baixar o executável](#windows-baixar-o-executável)
   - [Windows: compilar e instalar](#windows-compilar-e-instalar)
@@ -90,8 +91,9 @@ Em qualquer sistema:
 
 No macOS:
 
-- macOS 14 (Sonoma) ou mais novo.
-- Swift 6 — basta as Command Line Tools (`xcode-select --install`); **o Xcode não é necessário**.
+- macOS 14 (Sonoma) ou mais novo, em Mac com Apple Silicon ou Intel.
+- Para usar o instalador pronto (`.dmg`), nada além disso.
+- Para compilar você mesmo: Swift 6 — basta as Command Line Tools (`xcode-select --install`); **o Xcode não é necessário**.
 
 No Windows:
 
@@ -121,6 +123,17 @@ No Linux:
 
 ## 2. Instalar
 
+### macOS: baixar e instalar
+
+1. Abra a [página de Releases do repositório](https://github.com/YtaloAzeredo/lg-ac-menubar/releases) e, na versão mais recente, baixe o `LG-AC-macos.dmg`. O mesmo arquivo serve para Macs com Apple Silicon e com Intel.
+2. Abra o arquivo baixado e arraste o **LG AC** para o atalho da pasta **Aplicativos**, que aparece na mesma janela.
+3. Abra o **LG AC** pela pasta Aplicativos ou pelo Spotlight. Depois disso, o volume **LG AC** pode ser ejetado e o `.dmg` apagado.
+4. O app **não é notarizado pela Apple**, então na primeira abertura o macOS avisa que não conseguiu verificá-lo e não o abre. Feche o aviso (sem mover o app para o Lixo), abra **Ajustes do Sistema → Privacidade e Segurança**, role até **Segurança** e clique em **Abrir Mesmo Assim**. Isso é pedido uma vez a cada versão baixada.
+
+O app não abre janela nem aparece no Dock: ele existe só como um ícone na barra de menu, no alto da tela (veja o passo 3).
+
+Para atualizar, baixe o `.dmg` da versão nova e arraste o app de novo, substituindo o anterior. Na primeira abertura depois de atualizar, o macOS pede a senha do Mac para o app voltar a ler o token do Keychain: digite e clique em **Sempre Permitir**.
+
 ### macOS: compilar e instalar
 
 ```bash
@@ -139,6 +152,8 @@ O script:
 O app não abre janela nem aparece no Dock: ele existe só como um ícone na barra de menu, no alto da tela (veja o passo 3).
 
 Para só gerar o bundle em `dist/LG AC.app`, sem instalar: `./macos/build-app.sh --no-install`.
+
+Para gerar o instalador que vai para as releases: `./macos/build-app.sh --dmg`. Ele compila o app para Apple Silicon e para Intel, junta os dois num app universal com assinatura ad-hoc e cria `macos/dist/LG-AC-macos.dmg`, sem instalar nada.
 
 **Recomendado se você recompila com frequência:** crie uma vez o certificado local de assinatura.
 
@@ -377,7 +392,8 @@ Mudanças feitas pelo controle remoto ou pelo app do celular aparecem em até 5 
 | "Nenhum ar-condicionado encontrado" | Token sem permissão ou país errado | Confira as permissões do token e o país escolhido |
 | Apareceu o aparelho errado ou offline | A conta tem mais de um ar-condicionado e foi escolhido o outro | Seta **‹** no canto superior esquerdo (também na tela de carregamento) e escolha o outro na lista |
 | Um controle não aparece | O seu modelo não suporta esse recurso | Esperado — o app só mostra o que o profile do aparelho declara |
-| macOS pede acesso ao Keychain depois de reinstalar | A assinatura ad-hoc muda a cada build, e o Keychain trata como outro app | Digite a senha do Mac e clique em **Sempre Permitir**. Para não acontecer de novo, rode uma vez `./macos/scripts/make-signing-cert.sh` (veja [macOS: compilar e instalar](#macos-compilar-e-instalar)) |
+| O macOS não abre o app baixado e avisa que não conseguiu verificá-lo | O app não é notarizado pela Apple | Feche o aviso, abra **Ajustes do Sistema → Privacidade e Segurança** e clique em **Abrir Mesmo Assim** (veja [macOS: baixar e instalar](#macos-baixar-e-instalar)) |
+| macOS pede acesso ao Keychain depois de reinstalar ou atualizar | A assinatura ad-hoc muda a cada build, e o Keychain trata como outro app | Digite a senha do Mac e clique em **Sempre Permitir**. Se você compila o app, rode uma vez `./macos/scripts/make-signing-cert.sh` para não acontecer de novo (veja [macOS: compilar e instalar](#macos-compilar-e-instalar)) |
 
 ### Windows
 
@@ -482,6 +498,15 @@ swift run LGACApp
 
 Com `swift run`, a opção "Abrir ao iniciar sessão" não funciona (ela exige o `.app` instalado).
 
+#### Conferir o instalador
+
+```bash
+./macos/build-app.sh --dmg
+./macos/scripts/verify-dmg.sh macos/dist/LG-AC-macos.dmg
+```
+
+O `verify-dmg.sh` monta o `.dmg` sem abri-lo no Finder e confere se ele traz o `LG AC.app` completo, o atalho para a pasta Aplicativos, o executável universal (arm64 e x86_64) e uma assinatura válida. É o que o CI roda.
+
 #### Regerar o ícone
 
 ```bash
@@ -577,9 +602,9 @@ Para testar só algumas imagens, repita `--image`: `./linux/scripts/smoke-distro
 
 ### CI e releases
 
-A cada push na `main` e a cada pull request, o GitHub Actions roda os testes e empacota o app dos três sistemas, em jobs separados: `test` (macOS), `windows` e `linux` (`.github/workflows/tests.yml`). O job `linux` roda os testes com um D-Bus de sessão e um chaveiro de verdade, gera os pacotes e, em cada distribuição de teste, inicia o executável extraído e roda o instalador.
+A cada push na `main` e a cada pull request, o GitHub Actions roda os testes e empacota o app dos três sistemas, em jobs separados: `test` (macOS), `windows` e `linux` (`.github/workflows/tests.yml`). O job `test` também gera o `.dmg` do macOS e confere o conteúdo dele. O job `linux` roda os testes com um D-Bus de sessão e um chaveiro de verdade, gera os pacotes e, em cada distribuição de teste, inicia o executável extraído e roda o instalador.
 
-Ao publicar uma tag `v*` (por exemplo, `v1.0.0`), o workflow `.github/workflows/release.yml` roda os testes no Windows e no Linux, gera os executáveis de Windows (`LG-AC-windows-x64.exe` e `LG-AC-windows-arm64.exe`) e, para cada arquitetura de Linux, o pacote só com o executável (`LG-AC-linux-x64-executable.tar.gz` e `LG-AC-linux-arm64-executable.tar.gz`) e o instalador (`LG-AC-linux-x64-installer.tar.gz` e `LG-AC-linux-arm64-installer.tar.gz`), e cria a release no GitHub com os seis arquivos anexados. Tags com hífen (por exemplo, `v1.0.0-rc1`) saem marcadas como pré-lançamento.
+Ao publicar uma tag `v*` (por exemplo, `v1.0.0`), o workflow `.github/workflows/release.yml` roda os testes dos três sistemas, gera o instalador de macOS (`LG-AC-macos.dmg`), os executáveis de Windows (`LG-AC-windows-x64.exe` e `LG-AC-windows-arm64.exe`) e, para cada arquitetura de Linux, o pacote só com o executável (`LG-AC-linux-x64-executable.tar.gz` e `LG-AC-linux-arm64-executable.tar.gz`) e o instalador (`LG-AC-linux-x64-installer.tar.gz` e `LG-AC-linux-arm64-installer.tar.gz`), e cria a release no GitHub com os sete arquivos anexados. Tags com hífen (por exemplo, `v1.0.0-rc1`) saem marcadas como pré-lançamento.
 
 ## Arquitetura
 
@@ -595,7 +620,7 @@ lg-ac-menubar/
 │   │   └── lgac-dump/
 │   ├── Tests/LGACCoreTests/
 │   ├── Resources/            # Info.plist, AppIcon.icns
-│   ├── scripts/              # test.sh, make-icon.swift, make-signing-cert.sh
+│   ├── scripts/              # test.sh, make-icon.swift, make-signing-cert.sh, verify-dmg.sh
 │   └── build-app.sh
 ├── windows/
 │   ├── LGAC.slnx
@@ -620,7 +645,7 @@ lg-ac-menubar/
 │   └── build-app.sh
 ├── shared/
 │   └── fixtures/             # JSONs de exemplo e contrato commands.json, usados nos testes dos dois lados
-├── .github/workflows/        # CI (testes e empacotamento) e release do Windows e do Linux
+├── .github/workflows/        # CI (testes e empacotamento) e release dos três sistemas
 └── .githooks/                # pre-push: roda os testes do macOS antes do push
 ```
 
@@ -677,7 +702,7 @@ O app de Linux usa duas bibliotecas de terceiros, ambas com licença MIT: [Avalo
 - Controlar vários aparelhos ao mesmo tempo (dá para alternar entre eles pela seta **‹** do painel).
 - Atualização em tempo real via MQTT (exige registro de certificados na AWS IoT da LG).
 - Widget/Controle dentro da Central de Controle (exige Xcode e perfil de desenvolvedor Apple).
-- Distribuição pela App Store / notarização.
+- Distribuição pela App Store / notarização (por isso o aviso na primeira abertura do app baixado no macOS).
 - No Windows: executável assinado digitalmente (por isso o aviso do SmartScreen), instalador (MSI/MSIX) e atualização automática. Para atualizar, baixe o executável da versão nova ou rode o script de novo.
 - No Linux: Flatpak, Snap, AppImage, pacotes `.deb` e `.rpm`, distribuições com musl (como o Alpine), Wayland nativo (o app usa o XWayland) e painel colado ao ícone da bandeja. Para atualizar, baixe o instalador (ou o pacote) da versão nova ou rode o script de novo.
 - Agendamentos, histórico de consumo e modos especiais (jet, economia de energia, purificação).

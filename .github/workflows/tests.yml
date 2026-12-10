@@ -21,6 +21,10 @@ jobs:
         run: ./macos/scripts/test.sh
       - name: Empacotar o app (sem instalar)
         run: ./macos/build-app.sh --no-install
+      - name: Gerar o instalador (.dmg)
+        run: ./macos/build-app.sh --dmg
+      - name: Conferir o instalador
+        run: ./macos/scripts/verify-dmg.sh macos/dist/LG-AC-macos.dmg
 
   windows:
     runs-on: windows-latest

@@ -8,6 +8,24 @@ permissions:
   contents: read
 
 jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Testes
+        run: ./macos/scripts/test.sh
+      - name: Gerar o instalador (.dmg)
+        run: ./macos/build-app.sh --dmg
+      - name: Conferir o instalador
+        run: ./macos/scripts/verify-dmg.sh macos/dist/LG-AC-macos.dmg
+      - name: Enviar o instalador
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: macos/dist/LG-AC-macos.dmg
+          if-no-files-found: error
+
   windows:
     runs-on: windows-latest
     timeout-minutes: 30
@@ -73,7 +91,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [windows, linux]
+    needs: [macos, windows, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -92,6 +110,7 @@ jobs:
             flags+=(--prerelease)
           fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag "${flags[@]}" \
+            artifacts/macos/LG-AC-macos.dmg \
             artifacts/windows/LG-AC-windows-x64.exe \
             artifacts/windows/LG-AC-windows-arm64.exe \
             artifacts/linux/LG-AC-linux-x64-executable.tar.gz \
