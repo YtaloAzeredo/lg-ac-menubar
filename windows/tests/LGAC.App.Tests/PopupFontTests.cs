@@ -8,29 +8,29 @@ namespace LGAC.App.Tests;
 public sealed class PopupFontTests
 {
     [STATestMethod]
-    public void ContextMenuOpenedFromAnIconButtonDoesNotUseTheGlyphFont()
+    public void ContextMenuFontComesFromItsStyleNotFromTheControlThatOpensIt()
     {
         var styles = LoadStyles();
         var menu = new ContextMenu { Style = (Style)styles[typeof(ContextMenu)] };
 
-        AssertDoesNotInheritTheGlyphFont(styles, menu);
+        AssertFontComesFromTheStyle(styles, menu);
     }
 
     [STATestMethod]
-    public void ToolTipOfAnIconButtonDoesNotUseTheGlyphFont()
+    public void ToolTipFontComesFromItsStyleNotFromTheControlItDescribes()
     {
         var styles = LoadStyles();
         var toolTip = new ToolTip { Style = (Style)styles[typeof(ToolTip)] };
 
-        AssertDoesNotInheritTheGlyphFont(styles, toolTip);
+        AssertFontComesFromTheStyle(styles, toolTip);
     }
 
-    private static void AssertDoesNotInheritTheGlyphFont(ResourceDictionary styles, Control popup)
+    private static void AssertFontComesFromTheStyle(ResourceDictionary styles, Control popup)
     {
         var glyphFont = (FontFamily)styles["GlyphFont"];
-        var button = new Button { Style = (Style)styles["IconButton"], Content = popup };
+        var source = DependencyPropertyHelper.GetValueSource(popup, Control.FontFamilyProperty);
 
-        Assert.AreEqual(glyphFont.Source, button.FontFamily.Source);
+        Assert.AreEqual(BaseValueSource.Style, source.BaseValueSource);
         Assert.AreNotEqual(glyphFont.Source, popup.FontFamily.Source);
     }
 
